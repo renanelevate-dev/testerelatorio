@@ -2,7 +2,11 @@
   "schema": 1,
   "day": "2026-12-09",
   "collectedAt": "2026-12-11T00:28:01.934Z",
-  "sha256": "b4fd7d9b5555ed4980428e38933d7ab51546f23649f84a63d17ae402203bc3f5",
+  "updatedAt": "2026-12-11T01:22:03.540Z",
+  "updatedAccounts": [
+    "Not-Me Shoes"
+  ],
+  "sha256": "9b7e95cc81c313a48847e3baf47abef2b53e4f3ae5502ac9bfaad1993feb9878",
   "accounts": [
     {
       "name": "TinkBink",
@@ -86,6 +90,6 @@
     }
   ],
   "editions": 2,
-  "uncompressedSha256": "d281d571f38bae0358077fd60ce8e591d235139cb085db92db7c33e63e2cdba1",
+  "uncompressedSha256": "d5a13e0c191e93933539361776c6a376ad47dfab3cdb4f4c2104f44cfeb788a5",
   "encoding": "embedded-gzip-base64"
 }
