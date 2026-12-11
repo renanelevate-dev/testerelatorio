@@ -1,0 +1,73 @@
+name: Atualização diária Elevater
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 14,16 * * *'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Restaurar estado OAuth criptografado
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/elevater-auth
+          key: elevater-oauth-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: elevater-oauth-v1-
+      - name: Renovar conexão Elevater
+        id: auth
+        env:
+          ELEVATER_OAUTH_JSON: ${{ secrets.ELEVATER_OAUTH_JSON }}
+        run: node cloud-report.mjs auth
+      - name: Preservar renovação antes da coleta
+        if: steps.auth.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/elevater-auth
+          key: elevater-oauth-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Coletar e validar relatório
+        run: node cloud-report.mjs collect
+      - name: Atualizar histórico no repositório
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html status.json Relatorio-Diario-Elevate-*.html
+          git diff --cached --quiet || git commit -m 'Atualiza relatório diário pelo Elevater'
+          git push origin HEAD:main
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Publicar GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+      - name: Verificar publicação
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs/promises';
+          import {createHash} from 'node:crypto';
+          const expected=JSON.parse(await fs.readFile('status.json','utf8'));
+          for(let i=0;i<12;i++){
+            const response=await fetch('https://renanelevate-dev.github.io/testerelatorio/?verify='+Date.now(),{cache:'no-store'});
+            const html=await response.text();
+            if(response.ok&&createHash('sha256').update(html).digest('hex')===expected.sha256){console.log('Publicação verificada: '+expected.day);process.exit(0);}
+            await new Promise(r=>setTimeout(r,10000));
+          }
+          throw Error('Hash público ainda não corresponde ao relatório gerado');
+          JS
+      - name: Remover token temporário
+        if: always()
+        run: rm -f "$RUNNER_TEMP/elevater-access.json"
