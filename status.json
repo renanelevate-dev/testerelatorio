@@ -1,17 +1,16 @@
 {
   "schema": 1,
   "day": "2026-12-10",
-  "collectedAt": "2026-12-11T14:03:05.678Z",
-  "updatedAt": "2026-12-11T14:11:38.675Z",
+  "collectedAt": "2026-12-11T16:22:57.199Z",
+  "updatedAt": "2026-12-11T16:22:57.199Z",
   "updatedAccounts": [
     "Wabi",
     "Personalize",
-    "Not-Me Shoes",
     "Diniz Store",
     "Luxcel",
     "Pomelo"
   ],
-  "sha256": "2150056ad1b9ae2c7b92ef6fabd5267f84b685d53e0b14069f958e6f8455c3bf",
+  "sha256": "a3e80d5491291284133e2989eaccb945f1679a3f0c61a8759fbcde055bfc06db",
   "accounts": [
     {
       "name": "Wabi",
@@ -63,6 +62,6 @@
     }
   ],
   "editions": 3,
-  "uncompressedSha256": "14870d9250950b4eb2eb323a1ba307b8be4cef053c292e1befa30629c043d49e",
+  "uncompressedSha256": "8dfe723622ef148a4d2c63f14df4d07c7cb4495f62bc593cf60a50792084f6db",
   "encoding": "embedded-gzip-base64"
 }
