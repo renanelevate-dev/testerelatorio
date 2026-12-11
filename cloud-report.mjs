@@ -1,0 +1,77 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {createHash,randomBytes,createCipheriv,createDecipheriv} from 'node:crypto';
+import {gzipSync,gunzipSync} from 'node:zlib';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+const endpoint='https://www.elevater.com.br/api/mcp';
+const tokenEndpoint='https://nreovuxkrpeueijhlepc.supabase.co/auth/v1/oauth/token';
+const stateDir=path.join(process.env.RUNNER_TEMP||'work/cloud-private','elevater-auth');
+const runtimeToken=path.join(process.env.RUNNER_TEMP||'work/cloud-private','elevater-access.json');
+const localDay=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(d);
+const shift=(day,n)=>new Date(Date.parse(day+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const read=p=>fs.readFile(p,'utf8').then(JSON.parse);
+export function decryptState(raw,key){const x=JSON.parse(raw),d=createDecipheriv('aes-256-gcm',key,Buffer.from(x.iv,'base64'));d.setAuthTag(Buffer.from(x.tag,'base64'));return JSON.parse(Buffer.concat([d.update(Buffer.from(x.ciphertext,'base64')),d.final()]).toString());}
+export function encryptState(value,key){const iv=randomBytes(12),c=createCipheriv('aes-256-gcm',key,iv);const ciphertext=Buffer.concat([c.update(JSON.stringify(value)),c.final()]);return JSON.stringify({version:1,iv:iv.toString('base64'),tag:c.getAuthTag().toString('base64'),ciphertext:ciphertext.toString('base64')});}
+async function auth(){
+ if(!process.env.ELEVATER_OAUTH_JSON)throw Error('Configure o secret ELEVATER_OAUTH_JSON; a página existente foi preservada.');
+ const seed=JSON.parse(process.env.ELEVATER_OAUTH_JSON),key=Buffer.from(seed.cache_key,'base64');assert.equal(key.length,32);
+ let current=seed;try{current={...seed,...decryptState(await fs.readFile(stateDir+'/state.enc','utf8'),key)}}catch(e){if(e.code!=='ENOENT')throw Error('Estado OAuth criptografado inválido. Reconecte a integração.');}
+ const r=await fetch(tokenEndpoint,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',refresh_token:current.refresh_token,client_id:seed.client_id}),signal:AbortSignal.timeout(60000)});
+ if(!r.ok)throw Error('Renovação OAuth falhou (HTTP '+r.status+'). Reconecte o Elevater.');
+ const token=await r.json();assert(token.access_token);if(process.env.GITHUB_ACTIONS)console.log('::add-mask::'+token.access_token);
+ await fs.mkdir(stateDir,{recursive:true});await fs.writeFile(stateDir+'/state.enc',encryptState({refresh_token:token.refresh_token||current.refresh_token},key),{mode:0o600});
+ await fs.writeFile(runtimeToken,JSON.stringify({token:token.access_token,expiresAt:Date.now()+token.expires_in*1000}),{mode:0o600});
+ console.log('Acesso OAuth renovado; estado cifrado preparado para persistência.');
+}
+export function decodeHtml(html){const m=html.match(/<script id="report-data"[^>]*>([\s\S]*?)<\/script>/);assert(m,'Página sem dados');return JSON.parse(m[0].includes('gzip-base64')?gunzipSync(Buffer.from(m[1],'base64')).toString():m[1]);}
+export function encodeHtml(template,payload){const packed=gzipSync(Buffer.from(JSON.stringify(payload).replaceAll('<','\\u003c')),{level:9}).toString('base64');const html=template.replace(/(<script id="report-data"[^>]*>)[\s\S]*?(<\/script>)/,(_,a,b)=>a+packed+b);assert.deepEqual(decodeHtml(html),payload);for(const s of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(s[1]);return html;}
+export function clean(value,hideMargin=false){if(Array.isArray(value))return value.map(v=>clean(v,hideMargin));if(value&&typeof value==='object'){return Object.fromEntries(Object.entries(value).filter(([k])=>!/^(access_token|refresh_token|authorization|password|senha|secret|api_key|cpf|cnpj|email|phone|telefone|buyer|comprador|receiver_address|shipping_address)$/i.test(k)).map(([k,v])=>[k,hideMargin&&/margem|lucro|profit/i.test(k)?null:clean(v,hideMargin)]));}return value;}
+const unwrap=x=>x?.data??x??{};
+const partial=x=>!x||!!(x.error||x.truncated||unwrap(x).proximo_offset!=null||unwrap(x).limite_paginacao_atingido||unwrap(x).pagination_error);
+const moduleNames={serie:'serie_conta',sales:'vendas_sku_meli',adsCurrent:'ads_periodo_meli',offer:'oferta_conta',health:'consultar_saude_conta_meli',shipping:'envios_pendentes_meli',fullStock:'estoque_full_meli',fullNote:'nota_full_meli',paused:'anuncios_pausados_meli',fullCost:'custos_full_meli',affiliates:'afiliados_meli',sync:'consultar_sincronizacao_meli',products:'listar_produtos_meli'};
+export function ranges(day){const previousDay=shift(day,-1),prior=new Date(day+'T12:00:00Z');prior.setUTCMonth(prior.getUTCMonth()-1,1);const last=new Date(Date.UTC(prior.getUTCFullYear(),prior.getUTCMonth()+1,0)).getUTCDate(),n=String(Math.min(+day.slice(8),last)).padStart(2,'0');return {day,previousDay,weekStart:shift(day,-6),monthStart:day.slice(0,7)+'-01',monthEnd:day.slice(0,7)+'-'+n,priorStart:prior.toISOString().slice(0,7)+'-01',priorEnd:prior.toISOString().slice(0,7)+'-'+n};}
+export function plan(r){return [['serie','serie_conta',{de:r.weekStart,ate:r.day}],...['sales','salesPrevious','salesMonth','salesPriorMonth'].map((k,i)=>[k,'vendas_sku_meli',{de:[r.day,r.previousDay,r.monthStart,r.priorStart][i],ate:[r.day,r.previousDay,r.monthEnd,r.priorEnd][i],limite:100,offset:0,ordenar_por:'faturamento'}]),...['adsCurrent','adsPrevious','adsMonth','adsPriorMonth'].map((k,i)=>[k,'ads_periodo_meli',{de:[r.day,r.previousDay,r.monthStart,r.priorStart][i],ate:[r.day,r.previousDay,r.monthEnd,r.priorEnd][i],tipo:'todos'}]),['offer','oferta_conta',{janela:'ultimos7'}],['health','consultar_saude_conta_meli',{}],['sync','consultar_sincronizacao_meli',{limite:50,offset:0}],['shipping','envios_pendentes_meli',{filtro:'todos',limite:100,offset:0}],['fullStock','estoque_full_meli',{limite:100,offset:0}],['fullNote','nota_full_meli',{}],['paused','anuncios_pausados_meli',{status:'todos',limite:100,offset:0}],['fullCost','custos_full_meli',{de:r.day,ate:r.day}],['affiliates','afiliados_meli',{de:r.day,ate:r.day}],['products','listar_produtos_meli',{limite:50,offset:0}]];}
+export function makeAccount(config,m,r,prior){const d=Object.fromEntries(Object.entries(m).map(([k,v])=>[k,unwrap(v)])),br=prior?.affiliateBrowser?.date===r.day?prior.affiliateBrowser:null;const stale=(d.sync?.registros||[]).some(x=>x.sync_type==='orders'&&(!x.last_synced_at||x.last_synced_at.slice(0,10)<r.day||x.status==='failed'));const available=!!d.sales?.periodo&&!m.sales?.error;const c={name:config.name,official:config.official||'Não localizada no recorte acessível',source:available?'MCP Elevater · GitHub Actions'+(br?' + complemento Dolphin preservado da mesma data':''):br?'Dolphin · evidência da mesma data':'Sem leitura atual',missing:!available&&!br,stale,marginHidden:true,trend:'Sem base semanal',tone:'neutral',monthlyFall:null,trendStart:null,trendEnd:null,day:(d.serie?.dias||[]).find(x=>x.data===r.day)||null,modules:[],extra:{},comparison:{},affiliateBrowser:br,executor:prior?.executor?.date===r.day?prior.executor:null,listingsPartial:partial(m.products),issue:(stale?'Base de pedidos do Elevater desatualizada. ':'')+(available?'Consulta realizada na nuvem. ':'Conta sem leitura atual do MCP. ')+(br?'Complemento Dolphin preservado com sua data original.':'Dolphin não executado na nuvem; dados exclusivos do navegador não foram recuperados para esta data.')};
+ c.modules=Object.entries(moduleNames).filter(([k])=>m[k]).map(([k,name])=>({name,data:d[k],partial:partial(m[k]),period:d[k]?.periodo??null}));
+ const extra=x=>({data:unwrap(x),partial:partial(x)});c.extra={adsPrevious:extra(m.adsPrevious),adsMonthlyCurrent:extra(m.adsMonth),adsMonthlyPrevious:extra(m.adsPriorMonth),salesMonth:extra(m.salesMonth),salesPriorMonth:extra(m.salesPriorMonth)};
+ c.comparison={salesPrevious:d.salesPrevious,salesMonthlyCurrent:d.salesMonth,salesMonthlyPrevious:d.salesPriorMonth,adsDaily:{por_dia:[...(d.adsPrevious?.por_dia||[]),...(d.adsCurrent?.por_dia||[])],dias_sem_dados_de_ads:[...(d.adsPrevious?.dias_sem_dados_de_ads||[]),...(d.adsCurrent?.dias_sem_dados_de_ads||[])]},adsMonthlyCurrent:d.adsMonth,adsMonthlyPrevious:d.adsPriorMonth,weeklySeries:{de:r.weekStart,ate:r.day,dias:(d.serie?.dias||[]).filter(x=>x.data>=r.weekStart&&x.data<=r.day)}};
+ const w=c.comparison.weeklySeries.dias.filter(x=>Number.isFinite(x.faturamento_liquido));if(!stale&&w.length>1){c.trendStart=w[0].data;c.trendEnd=w.at(-1).data;c.trend=w.at(-1).faturamento_liquido>w[0].faturamento_liquido?'Crescimento na semana':'Sem avanço na semana';c.tone=c.trend==='Crescimento na semana'?'good':'neutral';}
+ const now=d.salesMonth?.totais?.faturamento_bruto,before=d.salesPriorMonth?.totais?.faturamento_bruto;if(!stale&&Number.isFinite(now)&&Number.isFinite(before))c.monthlyFall=now<before;
+ c.marginHidden=!d.offer?.cmv?.confiavel||d.offer?.cmv?.faturamento_sem_custo_pct>0||(d.sales?.skus||[]).some(x=>x.sem_custo_cadastrado&&x.unidades>0);return clean(c,c.marginHidden);
+}
+async function collect(){
+ const {token,expiresAt}=await read(runtimeToken);let id=0,session;const rpc=async(method,params,notification=false)=>{for(let attempt=0;attempt<5;attempt++){
+ if(Date.now()>expiresAt-60000)throw Error('Sessão OAuth próxima de expirar; publicação preservada.');
+ const headers={'content-type':'application/json',accept:'application/json, text/event-stream',authorization:'Bearer '+token};if(session){headers['Mcp-Session-Id']=session;headers['MCP-Protocol-Version']='2025-03-26';}
+ const res=await fetch(endpoint,{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',...(notification?{}:{id:++id}),method,params}),signal:AbortSignal.timeout(120000)});
+ if(res.status===429){await wait(Math.max(15000,Math.min(60000,Number(res.headers.get('retry-after')||30)*1000)));continue;}
+ if(!res.ok)throw Error('MCP HTTP '+res.status);session=res.headers.get('mcp-session-id')||session;if(notification)return;
+ const raw=await res.text();const response=res.headers.get('content-type')?.includes('text/event-stream')?raw.split(/\r?\n/).filter(x=>x.startsWith('data:')).map(x=>{try{return JSON.parse(x.slice(5))}catch{return null}}).find(x=>x?.id===id):JSON.parse(raw);
+ if(!response||response.error)throw Error('Resposta MCP inválida');const result=response.result;
+ if(method!=='tools/call')return result;const text=(result.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('\n');
+ if(/limite de|rate.?limit|too many/i.test(text.slice(0,250))){await wait(30000);continue;}
+ if(result.isError)throw Error('Consulta MCP recusada');try{return JSON.parse(text)}catch{throw Error('MCP não retornou dados JSON');}
+ }throw Error('Limite temporário persistiu após cinco tentativas');};
+ await rpc('initialize',{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'ElevateDailyReport',version:'1.0'}});await rpc('notifications/initialized',{},true);
+ const tool=async(name,args)=>{await wait(name==='vendas_sku_meli'?6500:400);return rpc('tools/call',{name,arguments:args});};
+ const ranking=await tool('ranking_contas',{janela:'ultimos7',detail_level:'detailed'});if(!ranking.data)throw Error('Ranking indisponível');
+ const today=localDay(new Date()),day=shift(today,-1),r=ranges(day),template=await fs.readFile('index.html','utf8');assert(template.includes('gzip-base64'));
+ const previous=decodeHtml(template);if(previous.day>day)throw Error('Dia solicitado anterior à página atual');
+ const config=await read('report-accounts.json'),rankText=JSON.stringify(ranking.data),accounts=[];
+ for(const account of config){const m={};if(account.id&&rankText.includes(account.id))for(const[k,name,args]of plan(r)){try{
+ const base={conta_id:account.id,...args,...(['health','sync','products'].includes(k)?{}:{detail_level:'detailed'})};let page=await tool(name,base);m[k]=page;
+ let next=unwrap(page).proximo_offset,count=0;const seen=new Set();while(next!=null&&count++<500){if(seen.has(next))throw Error('Paginação repetida');seen.add(next);const other=await tool(name,{...base,offset:next}),first=unwrap(page),data=unwrap(other);const key=['registros','skus','anuncios','envios','itens'].find(key=>Array.isArray(first[key])&&Array.isArray(data[key]));if(!key)throw Error('Formato de paginação não reconhecido');first[key].push(...data[key]);next=data.proximo_offset;first.proximo_offset=next;first.limite_paginacao_atingido=data.limite_paginacao_atingido;page.truncated=other.truncated;}
+ if(next!=null){unwrap(page).pagination_error='Limite de páginas atingido';page.truncated=true;}
+ }catch(e){if(m[k]){unwrap(m[k]).pagination_error=e.message;m[k].truncated=true;}else m[k]={error:e.message};}}
+ const required=['sales','salesPrevious','salesMonth','salesPriorMonth','serie','sync'];if(account.id&&rankText.includes(account.id)&&required.some(k=>!m[k]||m[k].error))throw Error(account.name+': coleta essencial incompleta; última publicação preservada.');
+ accounts.push(makeAccount(account,m,r,previous.day===day?previous.accounts.find(x=>x.name===account.name):null));console.log(account.name+': consulta concluída');
+ }
+ if(!accounts.some(c=>!c.missing&&c.modules.length))throw Error('Sem dados atuais; preservar publicação');
+ if(previous.day===day&&accounts.filter(c=>!c.missing).length<previous.accounts.filter(c=>!c.missing).length)throw Error('Cobertura menor para a mesma data; publicação preservada');
+ const p={day,previousDay:r.previousDay,collected:today,collectedAt:new Date().toISOString(),monthlyCurrent:{de:r.monthStart,ate:r.monthEnd},monthlyPrevious:{de:r.priorStart,ate:r.priorEnd},labels:previous.labels,listPath:previous.listPath,listUrl:previous.listUrl,accounts};
+ await writePublication(template,p);
+}
+export async function writePublication(template,p){const pages=new Map();for(const name of await fs.readdir('.'))if(/^Relatorio-Diario-Elevate-\d{4}-\d{2}-\d{2}\.html$/.test(name)){const data=decodeHtml(await fs.readFile(name,'utf8'));pages.set(data.day,data);}pages.set(p.day,p);const editions=[...pages.values()].sort((a,b)=>b.day.localeCompare(a.day)).map(x=>({day:x.day,file:'Relatorio-Diario-Elevate-'+x.day+'.html',collected:x.collected}));await fs.mkdir('_site',{recursive:true});let latest;for(const data of pages.values()){data.editions=editions;const html=encodeHtml(template,data),filename='Relatorio-Diario-Elevate-'+data.day+'.html';await fs.writeFile(filename,html);await fs.writeFile('_site/'+filename,html);if(data.day===p.day)latest=html;}assert(latest);await fs.writeFile('index.html',latest);await fs.writeFile('_site/index.html',latest);const status={schema:1,day:p.day,collectedAt:p.collectedAt,sha256:createHash('sha256').update(latest).digest('hex'),encoding:'embedded-gzip-base64',execution:'github-actions',browserMode:'same-day-evidence-only',accounts:p.accounts.map(c=>({name:c.name,missing:c.missing,stale:c.stale,browser:!!c.affiliateBrowser,marginHidden:c.marginHidden,listingsPartial:c.listingsPartial})),editions:editions.length};await fs.writeFile('status.json',JSON.stringify(status,null,2));await fs.writeFile('_site/status.json',JSON.stringify(status,null,2));console.log('Página preparada: '+p.day+'; '+p.accounts.length+' contas');}
+if(process.argv[1]&&path.resolve(process.argv[1])===import.meta.filename){const mode=process.argv[2];try{if(mode==='auth')await auth();else if(mode==='collect')await collect();else throw Error('Use auth ou collect');}catch(e){console.error(e.message);process.exitCode=1;}}

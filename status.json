@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "day": "2026-12-09",
-  "collectedAt": "2026-12-10T19:22:15.533Z",
-  "sha256": "1590d9c1ed139325e7fcbb24433fd74b6f2230aef0d5b1320a2c239791404d98",
+  "collectedAt": "2026-12-11T00:28:01.934Z",
+  "sha256": "b4fd7d9b5555ed4980428e38933d7ab51546f23649f84a63d17ae402203bc3f5",
   "accounts": [
     {
       "name": "TinkBink",
@@ -62,9 +62,9 @@
     },
     {
       "name": "Diniz Store",
-      "missing": true,
+      "missing": false,
       "stale": false,
-      "browser": false,
+      "browser": true,
       "marginHidden": true,
       "listingsPartial": true
     },
@@ -81,11 +81,11 @@
       "missing": false,
       "stale": false,
       "browser": true,
-      "marginHidden": true,
+      "marginHidden": false,
       "listingsPartial": false
     }
   ],
   "editions": 2,
-  "uncompressedSha256": "9868f329626aa3be65f49d3e92c35d2e0d165e29a44892f4c65a0ddda821d694",
+  "uncompressedSha256": "d281d571f38bae0358077fd60ce8e591d235139cb085db92db7c33e63e2cdba1",
   "encoding": "embedded-gzip-base64"
 }
