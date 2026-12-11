@@ -1,26 +1,35 @@
 {
   "schema": 1,
   "day": "2026-12-10",
-  "collectedAt": "2026-12-11T12:44:39.833Z",
-  "updatedAt": "2026-12-11T12:44:39.833Z",
+  "collectedAt": "2026-12-11T14:03:05.678Z",
+  "updatedAt": "2026-12-11T14:03:05.678Z",
   "updatedAccounts": [
-    "Not-Me Shoes"
+    "TinkBink",
+    "Potere",
+    "SorriKids",
+    "Wabi",
+    "Valley Art",
+    "Personalize",
+    "Not-Me Shoes",
+    "Diniz Store",
+    "Luxcel",
+    "Pomelo"
   ],
-  "sha256": "797c7992eef26e43348af946f83daa5aa06180940af0d59ddd7196f33342d386",
+  "sha256": "9b9e2d22844f7bd7eebab69d8c800e8bc42b9eee6e0e8cdfd9dce921a3e5483f",
   "accounts": [
     {
       "name": "TinkBink",
       "missing": false,
-      "stale": true,
-      "browser": false,
+      "stale": false,
+      "browser": true,
       "marginHidden": true,
       "listingsPartial": false
     },
     {
       "name": "Potere",
       "missing": false,
-      "stale": true,
-      "browser": false,
+      "stale": false,
+      "browser": true,
       "marginHidden": true,
       "listingsPartial": false
     },
@@ -28,31 +37,31 @@
       "name": "SorriKids",
       "missing": false,
       "stale": true,
-      "browser": false,
+      "browser": true,
       "marginHidden": true,
       "listingsPartial": false
     },
     {
       "name": "Wabi",
       "missing": false,
-      "stale": true,
-      "browser": false,
+      "stale": false,
+      "browser": true,
       "marginHidden": true,
       "listingsPartial": false
     },
     {
       "name": "Valley Art",
       "missing": false,
-      "stale": true,
-      "browser": false,
+      "stale": false,
+      "browser": true,
       "marginHidden": true,
       "listingsPartial": false
     },
     {
       "name": "Personalize",
       "missing": false,
-      "stale": true,
-      "browser": false,
+      "stale": false,
+      "browser": true,
       "marginHidden": true,
       "listingsPartial": false
     },
@@ -67,29 +76,29 @@
     {
       "name": "Diniz Store",
       "missing": false,
-      "stale": true,
-      "browser": false,
+      "stale": false,
+      "browser": true,
       "marginHidden": true,
       "listingsPartial": true
     },
     {
       "name": "Luxcel",
       "missing": false,
-      "stale": true,
-      "browser": false,
+      "stale": false,
+      "browser": true,
       "marginHidden": true,
       "listingsPartial": false
     },
     {
       "name": "Pomelo",
       "missing": false,
-      "stale": true,
-      "browser": false,
-      "marginHidden": false,
+      "stale": false,
+      "browser": true,
+      "marginHidden": true,
       "listingsPartial": false
     }
   ],
   "editions": 3,
-  "uncompressedSha256": "9f31ca1e345cc6817b568b031d888ea20be19512860e705153805384f8a2d087",
+  "uncompressedSha256": "bb500964274e034b07776a585cc596753e171cbcbcb1de3ca075b88b8502c224",
   "encoding": "embedded-gzip-base64"
 }
