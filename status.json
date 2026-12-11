@@ -1,16 +1,12 @@
 {
   "schema": 1,
   "day": "2026-12-10",
-  "collectedAt": "2026-12-11T16:22:57.199Z",
-  "updatedAt": "2026-12-11T16:22:57.199Z",
+  "collectedAt": "2026-12-11T19:35:42.586Z",
+  "updatedAt": "2026-12-11T19:37:12.061Z",
   "updatedAccounts": [
-    "Wabi",
-    "Personalize",
-    "Diniz Store",
-    "Luxcel",
-    "Pomelo"
+    "Valley Art"
   ],
-  "sha256": "a3e80d5491291284133e2989eaccb945f1679a3f0c61a8759fbcde055bfc06db",
+  "sha256": "62cee8a3aec88b927fabab0919df7651274144fee4a7515e3c2db691b0325f8a",
   "accounts": [
     {
       "name": "Wabi",
@@ -59,9 +55,17 @@
       "browser": true,
       "marginHidden": true,
       "listingsPartial": false
+    },
+    {
+      "name": "Valley Art",
+      "missing": false,
+      "stale": false,
+      "browser": true,
+      "marginHidden": true,
+      "listingsPartial": false
     }
   ],
   "editions": 3,
-  "uncompressedSha256": "8dfe723622ef148a4d2c63f14df4d07c7cb4495f62bc593cf60a50792084f6db",
+  "uncompressedSha256": "14519ab49c185e5181099e24a0791c61d15b8310fdb4228077331371a27e127c",
   "encoding": "embedded-gzip-base64"
 }
