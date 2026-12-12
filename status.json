@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "day": "2026-12-11",
-  "collectedAt": "2026-12-12T14:28:12.925Z",
-  "sha256": "63230c1ca4a8cadf467acea5a15ebeade1e24d63998e16dd6cba10926817149d",
+  "collectedAt": "2026-12-12T16:28:12.783Z",
+  "sha256": "0f264f77690060a2e010132a9206b201a447f766c63f1a163c7ba9ad4a336217",
   "accounts": [
     {
       "name": "Wabi",
@@ -49,11 +49,11 @@
       "missing": false,
       "stale": false,
       "browser": true,
-      "marginHidden": true,
+      "marginHidden": false,
       "listingsPartial": false
     }
   ],
   "editions": 4,
-  "uncompressedSha256": "35b6786cc0b62dd5552ba5c55ace5031d4c0a075b7f6a80b90d6398512142f69",
+  "uncompressedSha256": "6abec31dd959a5ddbfed5d00ef2da0d02a6c4abe1838a4e21a5a98da0f0b86a8",
   "encoding": "embedded-gzip-base64"
 }
