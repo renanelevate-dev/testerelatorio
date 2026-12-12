@@ -1,12 +1,8 @@
 {
   "schema": 1,
-  "day": "2026-12-10",
-  "collectedAt": "2026-12-11T19:35:42.586Z",
-  "updatedAt": "2026-12-11T19:37:12.061Z",
-  "updatedAccounts": [
-    "Valley Art"
-  ],
-  "sha256": "62cee8a3aec88b927fabab0919df7651274144fee4a7515e3c2db691b0325f8a",
+  "day": "2026-12-11",
+  "collectedAt": "2026-12-12T14:28:12.925Z",
+  "sha256": "63230c1ca4a8cadf467acea5a15ebeade1e24d63998e16dd6cba10926817149d",
   "accounts": [
     {
       "name": "Wabi",
@@ -55,17 +51,9 @@
       "browser": true,
       "marginHidden": true,
       "listingsPartial": false
-    },
-    {
-      "name": "Valley Art",
-      "missing": false,
-      "stale": false,
-      "browser": true,
-      "marginHidden": true,
-      "listingsPartial": false
     }
   ],
-  "editions": 3,
-  "uncompressedSha256": "14519ab49c185e5181099e24a0791c61d15b8310fdb4228077331371a27e127c",
+  "editions": 4,
+  "uncompressedSha256": "35b6786cc0b62dd5552ba5c55ace5031d4c0a075b7f6a80b90d6398512142f69",
   "encoding": "embedded-gzip-base64"
 }
